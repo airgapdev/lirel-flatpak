@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Lirel
+GenericName=Music Player
+Comment=Native Apple Music client with Hi-Res Lossless audio
+Exec=lirel %U
+Icon=io.github.vekhyat.lirel
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=lirel;lyra;music;audio;player;streaming;lossless;alac;apple;
+StartupWMClass=lyra
+StartupNotify=true

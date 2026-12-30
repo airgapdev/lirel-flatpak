@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.vekhyat.lirel</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Lirel</name>
+  <summary>Native Apple Music client with Hi-Res Lossless audio</summary>
+  <developer id="io.github.vekhyat">
+    <name>Vekhyat Jain</name>
+  </developer>
+  <description>
+    <p>
+      Lirel is an unofficial native Apple Music client built in Rust. It streams
+      Lossless and Hi-Res Lossless ALAC audio up to 24-bit/192 kHz and Dolby
+      Atmos through PipeWire, with synced word-by-word lyrics and offline
+      downloads.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.vekhyat.lirel.desktop</launchable>
+  <url type="homepage">https://github.com/vekhyat/lirel</url>
+  <url type="bugtracker">https://github.com/vekhyat/lirel/issues</url>
+  <url type="vcs-browser">https://github.com/vekhyat/lirel</url>
+  <content_rating type="oars-1.1" />
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Lirel home view</caption>
+      <image>https://raw.githubusercontent.com/vekhyat/lirel/5070c3110cf3a1834ad389d140ceaf8a29b0821e/assets/screenshots/home-dark.webp</image>
+    </screenshot>
+    <screenshot>
+      <caption>Now Playing with synced lyrics</caption>
+      <image>https://raw.githubusercontent.com/vekhyat/lirel/5070c3110cf3a1834ad389d140ceaf8a29b0821e/assets/screenshots/now-playing.webp</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.8.0" date="2026-12-30" />
+  </releases>
+</component>

@@ -1,0 +1,27 @@
+name: Build and Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust and LLVM SDK extensions
+        run: |
+          flatpak install -y --noninteractive flathub \
+            org.freedesktop.Sdk.Extension.rust-stable//26.08 \
+            org.freedesktop.Sdk.Extension.llvm23//26.08
+      - name: Build Flatpak
+        run: |
+          flatpak-builder --force-clean --sandbox --repo=repo builddir io.github.vekhyat.lirel.yml
+      - name: Lint AppStream and Manifest
+        run: |
+          flatpak-builder-lint appstream io.github.vekhyat.lirel.metainfo.xml
+          flatpak-builder-lint manifest io.github.vekhyat.lirel.yml

@@ -1,0 +1,86 @@
+id: io.github.vekhyat.lirel
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.llvm23
+command: lirel
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-run/pipewire-0
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.mpris.MediaPlayer2.lyra
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm23/bin
+  append-ld-library-path: /usr/lib/sdk/llvm23/lib
+  env:
+    CARGO_HOME: /run/build/lirel/cargo
+    CARGO_NET_OFFLINE: 'true'
+    LIBCLANG_PATH: /usr/lib/sdk/llvm23/lib
+
+modules:
+  - name: libhybris
+    buildsystem: simple
+    build-commands:
+      - |
+        set -euo pipefail
+        mkdir -p inc/cutils core q /app/lib/lyra/hybris-linker
+        printf '#define WANT_ARCH_X86_64 1\n#define WANT_LINKER_Q 1\n#define HAS_ANDROID_10_0_0 1\n' > inc/config.h
+        printf '#define ANDROID_VERSION_MAJOR 10\n#define ANDROID_VERSION_MINOR 0\n#define ANDROID_VERSION_PATCH 0\n' > inc/android-config.h
+        echo 'typedef struct native_handle { int version; int numFds; int numInts; int data[0]; } native_handle_t;' > inc/cutils/native_handle.h
+        common="$PWD/hybris/common"
+        flags=(-march=x86-64 -mtune=generic -fPIC -O2 -D_GNU_SOURCE "-I$PWD/hybris/include" "-I$common" "-I$PWD/inc")
+        for f in hooks.c hooks_shm.c strlcpy.c strlcat.c logging.c native_handle.c sysconf.c legacy_properties/properties.c legacy_properties/cache.c; do
+          gcc "${flags[@]}" -DWANT_LINKER_Q -DWANT_ARCH_X86_64 -DNO_RUNTIME_PROPERTY_CACHE '-DLINKER_PLUGIN_DIR="/usr/lib/libhybris/linker"' -c "$common/$f" -o "core/$(basename "$f").o"
+        done
+        g++ -std=gnu++11 "${flags[@]}" -DWANT_LINKER_Q -DWANT_ARCH_X86_64 -DNO_RUNTIME_PROPERTY_CACHE '-DLINKER_PLUGIN_DIR="/usr/lib/libhybris/linker"' -c "$common/dso_handle_counters.cpp" -o core/dso_handle_counters.cpp.o
+        g++ -shared -Wl,-soname,libhybris-core.so core/*.o -ldl -lrt -lpthread -lm -o /app/lib/lyra/libhybris-core.so
+        for f in q/hybris_compat.cpp q/dlfcn.cpp q/linker_allocator.cpp q/linker_block_allocator.cpp q/linker.cpp q/linker_cfi.cpp q/linker_config.cpp q/linker_dlwarning.cpp q/linker_gdb_support.cpp q/linker_globals.cpp q/linker_logger.cpp q/linker_main.cpp q/linker_mapped_file_fragment.cpp q/linker_memory.cpp q/linker_namespaces.cpp q/linker_phdr.cpp q/linker_sdk_versions.cpp q/linker_soinfo.cpp q/linker_tls.cpp q/linker_utils.cpp q/rt.cpp q/bionic/libc/bionic/bionic_call_ifunc_resolver.cpp q/bionic/libc/bionic/bionic_elf_tls.cpp q/bionic/libc/bionic/bionic_allocator.cpp; do
+          g++ -std=gnu++11 "${flags[@]}" "-I$common/q" "-I$common/q/bionic/libc" "-I$common/q/bionic/libc/include" '-DDEFAULT_HYBRIS_LD_LIBRARY_PATH="/system/lib64"' -D_USING_LIBCXX -DTRACE_DEBUG=0 -fno-stack-protector -c "$common/$f" -o "q/$(basename "$f").o"
+        done
+        for f in strlcpy.c strlcat.c; do
+          gcc "${flags[@]}" "-I$common/q" "-I$common/q/bionic/libc" "-I$common/q/bionic/libc/include" '-DDEFAULT_HYBRIS_LD_LIBRARY_PATH="/system/lib64"' -D_USING_LIBCXX -DTRACE_DEBUG=0 -fno-stack-protector -c "$common/$f" -o "q/$(basename "$f").o"
+        done
+        g++ -shared -Wl,-soname,q.so q/*.o -lpthread -lm -o /app/lib/lyra/hybris-linker/q.so
+    sources:
+      - type: git
+        url: https://github.com/libhybris/libhybris.git
+        commit: 7079712a42ea2754adf747e70c6cc75764c8596e
+
+  - name: lirel
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --offline --locked -p lyra-app -p lyra-cli
+      - install -Dm755 target/release/lyra /app/lib/lyra/lyra
+      - install -Dm755 target/release/lyra-cli /app/lib/lyra/lyra-cli
+      - install -Dm644 android/NOTICE /app/lib/lyra/NOTICE.libhybris
+      - bash android/build-stubs.sh /app/lib/lyra/android-stubs
+      - install -Dm755 scripts/fetch-fairplay-libs.sh /app/lib/lyra/fetch-fairplay-libs.sh
+      - install -Dm644 android/fairplay-libs.lock /app/lib/lyra/fairplay-libs.lock
+      - install -Dm644 LICENSE /app/lib/lyra/LICENSE
+      - install -Dm644 THIRD_PARTY_NOTICES.md /app/lib/lyra/THIRD_PARTY_NOTICES.md
+      - install -Dm755 lirel-wrapper.sh /app/bin/lirel
+      - ln -sfn lirel /app/bin/lirel-desktop
+      - install -Dm644 io.github.vekhyat.lirel.desktop /app/share/applications/io.github.vekhyat.lirel.desktop
+      - install -Dm644 io.github.vekhyat.lirel.metainfo.xml /app/share/metainfo/io.github.vekhyat.lirel.metainfo.xml
+      - install -Dm644 packaging/lyra.svg /app/share/icons/hicolor/scalable/apps/io.github.vekhyat.lirel.svg
+    sources:
+      - type: git
+        url: https://github.com/vekhyat/lirel.git
+        tag: v0.8.0
+        commit: 5070c3110cf3a1834ad389d140ceaf8a29b0821e
+      - cargo-sources.json
+      - type: file
+        path: lirel-wrapper.sh
+      - type: file
+        path: io.github.vekhyat.lirel.desktop
+      - type: file
+        path: io.github.vekhyat.lirel.metainfo.xml

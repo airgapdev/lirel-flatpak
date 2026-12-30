@@ -1,0 +1,6 @@
+/target
+/.flatpak-builder
+/builddir
+/repo
+/.env
+*.flatpak
