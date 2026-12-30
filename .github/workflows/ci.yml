@@ -35,7 +35,13 @@ jobs:
             org.freedesktop.Sdk.Extension.llvm23//26.08
       - name: Build Flatpak
         run: |
-          flatpak-builder --force-clean --sandbox --repo=repo builddir io.github.vekhyat.lirel.yml
+          set -euo pipefail
+          mkdir -p /var/lib/dbus
+          if [ ! -s /etc/machine-id ]; then
+            tr -d '-' < /proc/sys/kernel/random/uuid > /etc/machine-id
+          fi
+          ln -sf /etc/machine-id /var/lib/dbus/machine-id
+          flatpak-builder --force-clean --disable-rofiles-fuse --sandbox --repo=repo builddir io.github.vekhyat.lirel.yml
       - name: Lint AppStream and Manifest
         run: |
           flatpak-builder-lint appstream io.github.vekhyat.lirel.metainfo.xml
