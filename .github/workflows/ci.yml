@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   flatpak:
@@ -12,9 +16,20 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GH_REPO}.git"
+          git -C "$GITHUB_WORKSPACE" fetch --depth=1 origin "$GH_REF"
+          git -C "$GITHUB_WORKSPACE" checkout --detach FETCH_HEAD
       - name: Install Rust and LLVM SDK extensions
         run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install -y --noninteractive flathub \
             org.freedesktop.Sdk.Extension.rust-stable//26.08 \
             org.freedesktop.Sdk.Extension.llvm23//26.08
