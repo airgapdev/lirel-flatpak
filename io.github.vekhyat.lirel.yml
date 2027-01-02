@@ -75,8 +75,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/vekhyat/lirel.git
-        tag: v0.8.0
-        commit: 5070c3110cf3a1834ad389d140ceaf8a29b0821e
+        tag: v0.8.1
+        commit: ab6ff69ea85194477cdad0e8e4564faab7176691
       - cargo-sources.json
       - type: file
         path: lirel-wrapper.sh
